@@ -1,4 +1,5 @@
 #include "nivel1.h"
+#include <stdexcept>
 #include "agenteguardia.h"
 #include "guardia.h"
 #include "cadaver.h"
@@ -103,6 +104,7 @@ Nivel1::Nivel1(float ancho, float alto, ConfigNivel1 config)
     modeloFlecha(ARRASTRE_FLECHA, 1.0f), modeloPiedra(ARRASTRE_PIEDRA, 1.0f), reboteFlecha(0.7f),
     victoria(false), derrota(false)
 {
+    if (ancho <= 0.0f || alto <= 0.0f) throw std::invalid_argument("el nivel 1 necesita un ancho y un alto positivos");
 }
 
 Nivel1::~Nivel1()

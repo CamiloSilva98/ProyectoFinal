@@ -42,4 +42,13 @@
         <file>recursos/sprites/granadero5.png</file>
         <file>recursos/sprites/granadero6.png</file>
     </qresource>
+    <qresource prefix="/musica">
+        <file>recursos/musica/halo_theme.mp3</file>
+        <file>recursos/musica/warthog_run.mp3</file>
+    </qresource>
+    <qresource prefix="/sonidos">
+        <file>recursos/sonidos/flecha.wav</file>
+        <file>recursos/sonidos/disparo.wav</file>
+        <file>recursos/sonidos/granada.wav</file>
+    </qresource>
 </RCC>

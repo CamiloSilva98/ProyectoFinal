@@ -1,6 +1,7 @@
 #ifndef MODELOONDA_H
 #define MODELOONDA_H
 
+#include <stdexcept>
 #include "modelofisico.h"
 
 
@@ -15,7 +16,11 @@ private:
 public:
     ModeloOnda(float velocidadSonido, float radioMax, float intensidadInicial)
         : velocidadSonido(velocidadSonido), radioMax(radioMax),
-        intensidadInicial(intensidadInicial), tiempo(0.0f) {}
+        intensidadInicial(intensidadInicial), tiempo(0.0f)
+    {
+        if (velocidadSonido <= 0.0f || radioMax <= 0.0f)
+            throw std::invalid_argument("la onda necesita velocidad y radio maximo positivos");
+    }
 
     // la onda no se desplaza, solo avanza su tiempo
     void calcularMovimiento(float &x, float &y, float &vx, float &vy, float dt) override

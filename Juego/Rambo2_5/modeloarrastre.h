@@ -1,6 +1,7 @@
 #ifndef MODELOARRASTRE_H
 #define MODELOARRASTRE_H
 #include <cmath>
+#include <stdexcept>
 #include "modelofisico.h"
 class ModeloArrastre : public ModeloFisico
 {
@@ -10,7 +11,11 @@ private:
 
 public:
     ModeloArrastre(float arrastre, float masa)
-        : arrastre(arrastre), masa(masa) {}
+        : arrastre(arrastre), masa(masa)
+    {
+        if (masa <= 0.0f) throw std::invalid_argument("la masa del modelo de arrastre debe ser mayor que cero");
+        if (arrastre < 0.0f) throw std::invalid_argument("el arrastre no puede ser negativo");
+    }
 
     void calcularMovimiento(float &x, float &y, float &vx, float &vy, float dt) override
     {

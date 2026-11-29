@@ -6,6 +6,8 @@
 #include <QGraphicsScene>
 #include <QGraphicsSimpleTextItem>
 #include <QList>
+#include <QMediaPlayer>
+#include <QSoundEffect>
 #include <QPixmap>
 #include <QSet>
 #include <QTimer>
@@ -49,9 +51,17 @@ public:
     Dificultad getDificultad() const;
     static QString nombreDificultad(Dificultad dificultad);
 
+private slots:
+    void reiniciarMusica(QMediaPlayer::MediaStatus estado);
+
 private:
     QGraphicsScene *escena;
     QTimer *timer;
+    QMediaPlayer *musica;
+    QString pistaActual;
+    QSoundEffect *sonidoFlecha;
+    QSoundEffect *sonidoDisparo;
+    QSoundEffect *sonidoGranada;
     Pantalla pantalla;
     int nivelActual;
     Dificultad dificultad;
@@ -108,6 +118,8 @@ private:
     float anguloRambo;
     float camX;
 
+    void ponerMusica(const QString &pista);
+    QSoundEffect *crearEfecto(const QString &archivo, float volumen);
     void actualizar();
     void actualizarNivel1();
     void actualizarNivel2();
