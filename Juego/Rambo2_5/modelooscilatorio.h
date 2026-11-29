@@ -2,6 +2,7 @@
 #define MODELOOSCILATORIO_H
 
 #include <cmath>
+#include <stdexcept>
 #include "modelofisico.h"
 
 class ModeloOscilatorio : public ModeloFisico
@@ -13,7 +14,11 @@ private:
 
 public:
     ModeloOscilatorio(float amplitud, float frecuencia, float fase = 0.0f)
-        : amplitud(amplitud), frecuencia(frecuencia), fase(fase) {}
+        : amplitud(amplitud), frecuencia(frecuencia), fase(fase)
+    {
+        if (amplitud < 0.0f || frecuencia < 0.0f)
+            throw std::invalid_argument("la amplitud y la frecuencia no pueden ser negativas");
+    }
 
     // aqui solo avanza la fase, x y y no se tocan porque el modelo es angular
     void calcularMovimiento(float &x, float &y, float &vx, float &vy, float dt) override

@@ -1,11 +1,13 @@
 #include "aprendizaje.h"
 #include <cmath>
+#include <stdexcept>
 
 static const float RADIO_PUNTO = 50.0f;
 
 Aprendizaje::Aprendizaje(std::size_t capacidad)
     : capacidad(capacidad)
 {
+    if (capacidad == 0) throw std::invalid_argument("la memoria del agente necesita al menos un punto");
 }
 
 int Aprendizaje::buscarPunto(float x, float y) const

@@ -2,6 +2,7 @@
 #include "suministro.h"
 #include "proyectil.h"
 #include <cstdlib>
+#include <stdexcept>
 #include <cmath>
 
 
@@ -42,6 +43,9 @@ Nivel2::Nivel2(float ancho, float alto, float ySuelo)
     intervaloArma(1.5f), tiempoArma(0.0f), probSuministro(35), factorDificultad(1.0f),
     victoria(false), derrota(false)
 {
+    if (ancho <= 0.0f || alto <= 0.0f) throw std::invalid_argument("el nivel 2 necesita un ancho y un alto positivos");
+    if (ySuelo <= 0.0f || ySuelo > alto) throw std::invalid_argument("el suelo del nivel 2 debe estar dentro de la pantalla");
+
     // duracion, intervalo de aparicion, maximo en pantalla, salud, velocidad, intervalo de ataque
     hordas.push_back({20.0f, 2.5f, 3, 30, 80.0f, 2.5f});//3,4,6
     hordas.push_back({25.0f, 2.0f, 4, 40, 100.0f, 2.0f});

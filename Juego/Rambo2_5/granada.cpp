@@ -7,7 +7,7 @@ Granada::Granada(float x, float y, float vx, float vy, int danoExplosion, float 
                  ModeloFisico *modelo, ModeloRebote *rebote)
     : Proyectil(x, y, vx, vy, danoExplosion, modelo, rebote, 1),
     golpesParaExplotar(1 + std::rand() % 2), golpesSuelo(0), explotada(false),
-    explosionPendiente(false), tiempoExplosion(DURACION_EXPLOSION), radioExplosion(radioExplosion)
+    sonidoPendiente(false), explosionPendiente(false), tiempoExplosion(DURACION_EXPLOSION), radioExplosion(radioExplosion)
 {
 }
 
@@ -31,6 +31,7 @@ void Granada::golpearSuelo()
     {
         explotada = true;
         explosionPendiente = true;
+        sonidoPendiente = true;
     }
     else
     {
@@ -44,6 +45,13 @@ bool Granada::consumirExplosion()
 {
     bool hay = explosionPendiente;
     explosionPendiente = false;
+    return hay;
+}
+
+bool Granada::consumirSonido()
+{
+    bool hay = sonidoPendiente;
+    sonidoPendiente = false;
     return hay;
 }
 

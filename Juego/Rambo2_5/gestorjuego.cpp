@@ -1,4 +1,9 @@
 #include "gestorjuego.h"
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QUrl>
+#include <stdexcept>
 #include "itemfigura.h"
 #include "itemguardia.h"
 #include "itempersonaje.h"
@@ -58,6 +63,10 @@ static const float DURACION_NEGRO = 5.0f;
 static const float DURACION_DESTELLO = 0.9f;
 static const float ANCHO_LUZ_PATRULLA = 220.0f;
 static const int GOTAS_DE_LLUVIA = 90;
+static const char *MUSICA_MENU = ":/musica/recursos/musica/halo_theme.mp3";
+static const char *MUSICA_NIVELES = ":/musica/recursos/musica/warthog_run.mp3";
+static const int VOLUMEN_MUSICA = 50;
+static const char *RUTA_SONIDOS = "qrc:/sonidos/recursos/sonidos/";
 
 // la dificultad escogida tambien se aplica al nivel 2
 static float factorNivel2(Dificultad d)
@@ -74,6 +83,13 @@ GestorJuego::GestorJuego(QGraphicsScene *escena, QObject *parent)
     direccion(1.0f), tiempoAnim(0.0f), tiempoHerido(0.0f), tiempoItems(0.0f), saludAnterior(0),
     animRambo(0.0f), animGuardias(0.0f), tiempoApuntando(0.0f), anguloRambo(0.0f), camX(0.0f)
 {
+    musica = new QMediaPlayer(this);
+    musica->setVolume(VOLUMEN_MUSICA);
+    connect(musica, &QMediaPlayer::mediaStatusChanged, this, &GestorJuego::reiniciarMusica);
+    sonidoFlecha = crearEfecto("flecha.wav", 0.8f);
+    sonidoDisparo = crearEfecto("disparo.wav", 0.5f);
+    sonidoGranada = crearEfecto("granada.wav", 0.9f);
+
     spritesRambo.load(":/sprites/recursos/sprites/rambo_sprites.png");
     spriteEnergia.load(":/sprites/recursos/sprites/item.png");
     spriteBala.load(":/sprites/recursos/sprites/bala.png");
@@ -105,24 +121,24 @@ GestorJuego::GestorJuego(QGraphicsScene *escena, QObject *parent)
     cuadrosLanzar = cargarCuadros(":/sprites/recursos/sprites/granadero", 6);
     cuadrosMuerte = cargarCuadros(":/sprites/recursos/sprites/enemigosMuerte", 3);
 
-    if (spriteMunicion.isNull()) qWarning("No se pudo cargar municion.png, revisar recursos.qrc");
-    if (spriteTorreta.isNull()) qWarning("No se pudo cargar torreta.png, revisar recursos.qrc");
-    if (spritesRambo.isNull()) qWarning("No se pudo cargar rambo_sprites.png, revisar recursos.qrc");
-    if (spriteEnergia.isNull()) qWarning("No se pudo cargar item.png, revisar recursos.qrc");
-    if (spriteBala.isNull()) qWarning("No se pudo cargar bala.png, revisar recursos.qrc");
-    if (fondoMenu.isNull()) qWarning("No se pudo cargar fondo_menu.png, revisar recursos.qrc");
+    if (spriteMunicion.isNull()) throw std::runtime_error("No se pudo cargar municion.png, revisar recursos.qrc");
+    if (spriteTorreta.isNull()) throw std::runtime_error("No se pudo cargar torreta.png, revisar recursos.qrc");
+    if (spritesRambo.isNull()) throw std::runtime_error("No se pudo cargar rambo_sprites.png, revisar recursos.qrc");
+    if (spriteEnergia.isNull()) throw std::runtime_error("No se pudo cargar item.png, revisar recursos.qrc");
+    if (spriteBala.isNull()) throw std::runtime_error("No se pudo cargar bala.png, revisar recursos.qrc");
+    if (fondoMenu.isNull()) throw std::runtime_error("No se pudo cargar fondo_menu.png, revisar recursos.qrc");
     if (imagenesCine[0].isNull() || imagenesCine[1].isNull() || imagenesCine[2].isNull())
-        qWarning("No se pudieron cargar las imagenes de la cinematica, revisar recursos.qrc");
+        throw std::runtime_error("No se pudieron cargar las imagenes de la cinematica, revisar recursos.qrc");
     if (fondoNivel1.isNull() || spriteCarroCampero.isNull() || spriteCarroSedan.isNull()
         || spriteMuroVertical.isNull() || spriteMuroHorizontal.isNull() || spriteExtintor.isNull())
-        qWarning("No se pudieron cargar las imagenes del nivel 1, revisar recursos.qrc");
+        throw std::runtime_error("No se pudieron cargar las imagenes del nivel 1, revisar recursos.qrc");
     if (spritesRamboNivel1.isNull() || spritesGuardia.isNull() || spriteAlerta.isNull() || spriteDuda.isNull()
         || cuerposGuardia[0].isNull())
-        qWarning("No se pudieron cargar los sprites de rambo, de los guardias o de sus avisos, revisar recursos.qrc");
-    if (spriteFusilero.isNull()) qWarning("No se pudo cargar enemigoshoot.png, revisar recursos.qrc");
-    if (spriteGranada.isNull()) qWarning("No se pudo cargar granada.png, revisar recursos.qrc");
-    if (spriteExplosion.isNull()) qWarning("No se pudo cargar explosion.png, revisar recursos.qrc");
-    if (spriteBalaTorreta.isNull()) qWarning("No se pudo cargar balatorreta.png, revisar recursos.qrc");
+        throw std::runtime_error("No se pudieron cargar los sprites de rambo, de los guardias o de sus avisos, revisar recursos.qrc");
+    if (spriteFusilero.isNull()) throw std::runtime_error("No se pudo cargar enemigoshoot.png, revisar recursos.qrc");
+    if (spriteGranada.isNull()) throw std::runtime_error("No se pudo cargar granada.png, revisar recursos.qrc");
+    if (spriteExplosion.isNull()) throw std::runtime_error("No se pudo cargar explosion.png, revisar recursos.qrc");
+    if (spriteBalaTorreta.isNull()) throw std::runtime_error("No se pudo cargar balatorreta.png, revisar recursos.qrc");
 
 
     escena->setSceneRect(0, 0, ANCHO_ESCENA, ALTO_ESCENA);
@@ -211,6 +227,7 @@ void GestorJuego::clic(QPointF punto, Qt::MouseButton boton)
         // solo gira si la flecha salio de verdad (puede faltar municion o recarga)
         if (rambo->getMunicion() < flechasAntes)
         {
+            sonidoFlecha->play();
             anguloRambo = haciaElClic;
             tiempoApuntando = DURACION_APUNTADO;
         }
@@ -280,7 +297,11 @@ void GestorJuego::actualizarNivel1()
     nivel1->actualizar(PASO);
 
     int saludActual = nivel1->getRambo()->getSalud();
-    if (saludActual < saludAnterior) tiempoHerido = DURACION_IMPACTO;
+    if (saludActual < saludAnterior)
+    {
+        tiempoHerido = DURACION_IMPACTO;
+        sonidoDisparo->play();
+    }
     saludAnterior = saludActual;
     if (tiempoHerido > 0.0f) tiempoHerido -= PASO;
 
@@ -306,7 +327,12 @@ void GestorJuego::actualizarNivel2()
     if (teclas.contains(Qt::Key_A)) { direccion = -1.0f; nivel2->moverRambo(-1.0f, PASO); }
     if (teclas.contains(Qt::Key_D)) { direccion = 1.0f; nivel2->moverRambo(1.0f, PASO); }
     if (teclas.contains(Qt::Key_Space)) nivel2->saltarRambo();
-    if (teclas.contains(Qt::Key_J)) nivel2->dispararRambo(direccion);
+    if (teclas.contains(Qt::Key_J))
+    {
+        int balasAntes = nivel2->getRambo()->getMunicion();
+        nivel2->dispararRambo(direccion);
+        if (nivel2->getRambo()->getMunicion() < balasAntes) sonidoDisparo->play();
+    }
 
     nivel2->actualizar(PASO);
 
@@ -338,8 +364,54 @@ void GestorJuego::actualizarNivel2()
     seguirConCamara();
 }
 
+// la musica sigue sonando entre pantallas: solo se cambia la pista cuando es distinta a la actual
+void GestorJuego::ponerMusica(const QString &pista)
+{
+    if (pista == pistaActual) return;
+
+    // QMediaPlayer no siempre puede leer los recursos de Qt, por eso se copia la pista a la carpeta temporal
+    QString destino = QDir::tempPath() + "/rambo_" + QFileInfo(pista).fileName();
+    QFile origen(pista);
+    if (QFileInfo(destino).size() != origen.size())
+    {
+        QFile::remove(destino);
+        if (!origen.copy(destino))
+        {
+            qWarning("No se pudo copiar la musica %s a %s", qPrintable(pista), qPrintable(destino));
+            return;
+        }
+        QFile::setPermissions(destino, QFile::ReadOwner | QFile::WriteOwner);
+    }
+
+    pistaActual = pista;
+    musica->setMedia(QUrl::fromLocalFile(destino));
+    musica->play();
+}
+
+QSoundEffect *GestorJuego::crearEfecto(const QString &archivo, float volumen)
+{
+    QSoundEffect *efecto = new QSoundEffect(this);
+    efecto->setSource(QUrl(RUTA_SONIDOS + archivo));
+    efecto->setVolume(volumen);
+    return efecto;
+}
+
+void GestorJuego::reiniciarMusica(QMediaPlayer::MediaStatus estado)
+{
+    if (estado == QMediaPlayer::EndOfMedia)
+    {
+        musica->setPosition(0);
+        musica->play();
+    }
+    else if (estado == QMediaPlayer::InvalidMedia)
+    {
+        qWarning("No se pudo reproducir %s", qPrintable(pistaActual));
+    }
+}
+
 void GestorJuego::iniciarCinematica()
 {
+    ponerMusica(MUSICA_MENU);
     limpiarEscena();
     pantalla = Pantalla::Cinematica;
     faseCine = FaseCinematica::Dialogo;
@@ -496,6 +568,7 @@ void GestorJuego::dibujarDestello()
 
 void GestorJuego::mostrarMenu()
 {
+    ponerMusica(MUSICA_MENU);
     descartarNiveles();
     limpiarEscena();
     pantalla = Pantalla::Menu;
@@ -527,6 +600,7 @@ void GestorJuego::mostrarMenu()
 
 void GestorJuego::iniciarNivel1()
 {
+    ponerMusica(MUSICA_NIVELES);
     descartarNiveles();
     limpiarEscena();
     nivelActual = 1;
@@ -549,6 +623,7 @@ void GestorJuego::iniciarNivel1()
 
 void GestorJuego::iniciarNivel2()
 {
+    ponerMusica(MUSICA_NIVELES);
     descartarNiveles();
     limpiarEscena();
     nivelActual = 2;
@@ -851,6 +926,7 @@ void GestorJuego::dibujarNivel2()
         {
             if (g->estaExplotando())
             {
+                if (g->consumirSonido()) sonidoGranada->play();
                 float progreso = qBound(0.0f, g->getProgresoExplosion(), 0.999f);
                 int cuadro = static_cast<int>(progreso * CUADROS_EXPLOSION);
                 float anchoCuadro = spriteExplosion.width() / static_cast<float>(CUADROS_EXPLOSION);
