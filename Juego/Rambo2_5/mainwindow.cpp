@@ -64,6 +64,11 @@ void MainWindow::keyReleaseEvent(QKeyEvent *event)
 
 void MainWindow::mousePressEvent(QMouseEvent *event)
 {
-    QPoint enLaVista = ui->graphicsView->mapFromGlobal(event->globalPos());
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QPoint posGlobal = event->globalPosition().toPoint();
+#else
+    QPoint posGlobal = event->globalPos();
+#endif
+    QPoint enLaVista = ui->graphicsView->mapFromGlobal(posGlobal);
     gestor->clic(ui->graphicsView->mapToScene(enLaVista), event->button());
 }
