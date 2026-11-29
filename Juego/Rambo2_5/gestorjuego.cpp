@@ -84,7 +84,13 @@ GestorJuego::GestorJuego(QGraphicsScene *escena, QObject *parent)
     animRambo(0.0f), animGuardias(0.0f), tiempoApuntando(0.0f), anguloRambo(0.0f), camX(0.0f)
 {
     musica = new QMediaPlayer(this);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    salidaAudio = new QAudioOutput(this);
+    salidaAudio->setVolume(VOLUMEN_MUSICA / 100.0f);
+    musica->setAudioOutput(salidaAudio);
+#else
     musica->setVolume(VOLUMEN_MUSICA);
+#endif
     connect(musica, &QMediaPlayer::mediaStatusChanged, this, &GestorJuego::reiniciarMusica);
     sonidoFlecha = crearEfecto("flecha.wav", 0.8f);
     sonidoDisparo = crearEfecto("disparo.wav", 0.5f);
@@ -384,7 +390,11 @@ void GestorJuego::ponerMusica(const QString &pista)
     }
 
     pistaActual = pista;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    musica->setSource(QUrl::fromLocalFile(destino));
+#else
     musica->setMedia(QUrl::fromLocalFile(destino));
+#endif
     musica->play();
 }
 

@@ -7,6 +7,9 @@
 #include <QGraphicsSimpleTextItem>
 #include <QList>
 #include <QMediaPlayer>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QAudioOutput>
+#endif
 #include <QSoundEffect>
 #include <QPixmap>
 #include <QSet>
@@ -58,6 +61,9 @@ private:
     QGraphicsScene *escena;
     QTimer *timer;
     QMediaPlayer *musica;
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    QAudioOutput *salidaAudio;   // en Qt 6 el volumen ya no se pone en el reproductor
+#endif
     QString pistaActual;
     QSoundEffect *sonidoFlecha;
     QSoundEffect *sonidoDisparo;
